@@ -1,0 +1,49 @@
+GET http://localhost:3000
+
+###
+
+POST http://localhost:3000
+Content-Type: application/json
+
+{
+    "title": "New TODO",
+    "content": "This is a new todo item.",
+    "started_at": "2025-12-17T00:09:00+09:00",
+    "deadline_at": "2025-12-20T00:09:00+09:00"
+}
+
+###
+
+GET http://localhost:3000/1
+
+###
+
+POST http://localhost:3000/1
+Content-Type: application/json
+
+{
+    "title": "Updated TODO",
+    "content": "This is the updated content.",
+    "started_at": "2025-12-18T00:09:00+09:00",
+    "deadline_at": "2025-12-22T00:09:00+09:00"
+}
+
+###
+
+DELETE http://localhost:3000/1
+
+###
+
+DELETE http://localhost:3000/delete_all
+
+###
+
+POST http://localhost:3000
+Content-Type: application/json
+
+{
+    "title": "New TODO",
+    "content": "This is a new todo item.",
+    "started_at": "2025-12-17T00:09:00+09:00",
+    "deadline_at": "2025-12-16T00:09:00+09:00"
+}
