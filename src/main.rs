@@ -7,6 +7,7 @@ mod end_points;
 mod errors;
 mod logger;
 mod model;
+mod new_types;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

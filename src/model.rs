@@ -1,8 +1,10 @@
 use crate::errors::ValidationError;
+use crate::new_types::NonEmptyString;
 use chrono::{DateTime, Utc};
 
-#[derive(serde::Serialize, serde::Deserialize, Debug)]
+#[derive(serde::Serialize, Debug)]
 pub struct ToDoItem {
+    pub id: u32,
     pub title: String,
     pub content: String,
     pub started_at: DateTime<Utc>,
@@ -10,7 +12,7 @@ pub struct ToDoItem {
 }
 
 #[derive(serde::Deserialize, Debug)]
-pub struct ToDoItemForUpdate {
+pub struct ToDoItemInput {
     pub title: Option<String>,
     pub content: Option<String>,
     pub started_at: Option<DateTime<Utc>>,
@@ -20,40 +22,30 @@ pub struct ToDoItemForUpdate {
 #[derive(serde::Serialize, Debug)]
 pub struct ValidatedToDoItem {
     pub id: u32,
-    pub title: String,
-    pub content: String,
+    pub title: NonEmptyString,
+    pub content: NonEmptyString,
     pub started_at: DateTime<Utc>,
     pub deadline_at: Option<DateTime<Utc>>,
 }
 
-impl TryFrom<(u32, ToDoItem)> for ValidatedToDoItem {
+impl TryFrom<(u32, ToDoItemInput)> for ValidatedToDoItem {
     type Error = ValidationError;
 
     #[tracing::instrument(err)]
     fn try_from(
         (
             id,
-            ToDoItem {
+            ToDoItemInput {
                 title,
                 content,
                 started_at,
                 deadline_at: deadline,
             },
-        ): (u32, ToDoItem),
+        ): (u32, ToDoItemInput),
     ) -> Result<Self, Self::Error> {
-        // タイトルは1文字以上20文字以下
-        if title.is_empty() || title.len() > 20 {
-            return Err(ValidationError::new(
-                "Title must be between 1 and 20 characters.",
-            ));
-        }
-
-        // コンテンツは1文字以上100文字以下
-        if content.is_empty() || content.len() > 100 {
-            return Err(ValidationError::new(
-                "Content must be between 1 and 100 characters.",
-            ));
-        }
+        let title = NonEmptyString::try_new(title.unwrap_or("untitled".to_string()))?;
+        let content = NonEmptyString::try_new(content.unwrap_or("default".to_string()))?;
+        let started_at = started_at.unwrap_or_else(Utc::now);
 
         // deadlineが存在する場合、started_atより後であること
         if let Some(deadline) = deadline
@@ -71,5 +63,17 @@ impl TryFrom<(u32, ToDoItem)> for ValidatedToDoItem {
             started_at,
             deadline_at: deadline,
         })
+    }
+}
+
+impl From<ValidatedToDoItem> for ToDoItem {
+    fn from(item: ValidatedToDoItem) -> Self {
+        ToDoItem {
+            id: item.id,
+            title: item.title.into_inner(),
+            content: item.content.into_inner(),
+            started_at: item.started_at,
+            deadline_at: item.deadline_at,
+        }
     }
 }

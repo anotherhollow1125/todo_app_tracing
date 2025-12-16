@@ -1,16 +1,17 @@
+use crate::new_types::NonEmptyStringError;
 use axum::response::IntoResponse;
 
 #[derive(thiserror::Error, Debug)]
-#[error("Validation error: {message}")]
-pub struct ValidationError {
-    pub message: String,
+pub enum ValidationError {
+    #[error("Non-empty string error: {0}")]
+    NonEmptyString(#[from] NonEmptyStringError),
+    #[error("Validation error: {0}")]
+    Other(String),
 }
 
 impl ValidationError {
     pub fn new(message: &str) -> Self {
-        ValidationError {
-            message: message.to_string(),
-        }
+        ValidationError::Other(message.to_string())
     }
 }
 
@@ -33,7 +34,7 @@ impl IntoResponse for AppError {
     fn into_response(self) -> axum::response::Response {
         match self {
             AppError::Validation(err) => {
-                (axum::http::StatusCode::BAD_REQUEST, err.message).into_response()
+                (axum::http::StatusCode::BAD_REQUEST, err.to_string()).into_response()
             }
             AppError::NotFound => (
                 axum::http::StatusCode::NOT_FOUND,
